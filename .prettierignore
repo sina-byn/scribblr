@@ -1,0 +1,11 @@
+node_modules
+dist
+build
+coverage
+.next
+.nuxt
+.output
+.cache
+.turbo
+.vite
+*.svg
