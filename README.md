@@ -1,32 +1,111 @@
-# React + TypeScript + Vite
+# Scribblr
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Draw a signature, give it motion, and export a transparent SVG fitted to the ink. Inspired by the animated signature in the footer of `sina-byn.vercel.app`.
 
-Currently, two official plugins are available:
+Scribblr runs entirely in the browser. Drawing data is not sent to a server, and there are no runtime font, animation, or image-service dependencies.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Getting started
 
-## React Compiler
+Use Node.js 24 or newer and npm.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```sh
+npm install
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+The development server prints its local URL. For a production build:
+
+```sh
+npm run build
+npm run preview
+```
+
+## Using the editor
+
+1. Draw with a mouse, finger, or pressure-sensitive pen. Undo, redo, and clear are below the drawing pad.
+2. Adjust ink color, pen size, and smoothing. Pen input uses recorded pressure; mouse and touch use perfect-freehand's simulated pressure.
+3. Choose **Set duration** to scale the recording to a chosen duration, or **As drawn** to retain its timing and pauses between strokes. Set the pause between repetitions and turn looping on or off.
+4. Review the animated preview. Its play, pause, and replay controls affect only the preview, not the exported playback settings. The background toggle helps inspect light ink.
+5. Download the animated SVG, download a static SVG, or copy the animated markup. **Save editable project** keeps the points and settings in JSON; **Open project** restores them.
+
+There is no automatic persistence. Save a project before closing or refreshing the page if you want to edit it later.
+
+## Tight content fitting
+
+Exports measure the completed filled paths with the browser's SVG `getBBox()` API. The drawing pad's 800 × 400 coordinate space does **not** become the export's canvas.
+
+- The root `viewBox`, intrinsic `width`, and intrinsic `height` follow the actual ink bounds.
+- **Export padding** defaults to zero. It adds the chosen number of SVG units to each side.
+- Bounds are rounded outwards to 0.01 SVG units to avoid cutting off geometry through decimal rounding.
+- Cropping is recomputed when the handwriting, pen size, or smoothing changes. It includes dots, negative coordinates, and all strokes.
+- Animated frames are clipped to their own completed stroke shape. The bounds stay fixed for the whole animation.
+- No background rectangle is exported.
+
+The editor intentionally leaves room around the signature for inspection. That editor space is not included in the file.
+
+## Embedding on a website
+
+Place the downloaded `signature.svg` in your website's public assets and use a normal image:
+
+```html
+<img
+  src="/signature.svg"
+  alt="My handwritten signature"
+  width="320"
+  style="display: block; max-width: 100%; height: auto;"
+/>
+```
+
+The animation is native SVG and does not need Scribblr, React, or JavaScript on the destination website. The file carries its own aspect ratio; avoid forcing a conflicting width and height. `display: block` removes the extra baseline gap an inline image can have, separately from the SVG's content bounds.
+
+Animated exports include a static completed signature for `prefers-reduced-motion: reduce`. A static SVG is also available as a separate download. A restrictive content security policy that blocks SVG styles or an SVG sanitizer that removes animation/clip definitions may require using the static download or adjusting that integration.
+
+Copy SVG generates an independently named set of internal identifiers. When embedding multiple independently edited signatures inline, export or copy each separately. Duplicating the exact inline markup also duplicates its identifiers; `<img>` embeddings have isolated SVG documents.
+
+## How it works
+
+- **React + TypeScript + Vite** provide the editor; Tailwind's Vite plugin and a local stylesheet provide styling.
+- **perfect-freehand** owns stroke geometry. `src/lib/signature.ts` converts its outline to SVG using the documented Q/T rendering approach.
+- **simplify-js** removes redundant outline vertices with a 0.075 SVG-unit tolerance. The original coordinates, pressure, and timing remain intact in editable projects.
+- A versioned document stores raw `[x, y, pressure, timeMs]` points, input device, ink settings, playback settings, and padding.
+- Playback uses sampled progressive perfect-freehand paths with native SVG `<animate attributeName="d" calcMode="discrete">`. Each stroke is clipped to its final outline to prevent future parts appearing at self-crossings and to keep intermediate frames inside the crop.
+- Sampling targets about 30 frames per second, with a bounded frame budget shared across strokes and an adaptive size budget. Unusually detailed drawings use fewer animation samples; the completed geometry is retained. Finished strokes are not repeated in later strokes' frame data. The editor displays the uncompressed estimated size.
+- Preview and download use the same SVG generator. Native SVG timing provides pause/replay controls without a second animation engine.
+
+The project imports at most 200 strokes, 20,000 points, a 10-minute recording, and 3 MB of JSON. Import validation checks the schema, finite coordinates, pressure, ordered timestamps, and settings before replacing the current document. Imported unknown properties are discarded.
+
+## Checks
+
+```sh
+npm test
+npm run lint
+npm run build
+npm run format:check
+```
+
+Install Playwright's browser binaries once, then run the browser suite:
+
+```sh
+npx playwright install chromium firefox webkit
+npm run test:browser
+```
+
+Playwright starts the Vite dev server at `http://localhost:5173` when needed and reuses an existing server outside CI. It stops servers it started when the run ends. Set `PLAYWRIGHT_BASE_URL` to test an externally managed server instead; this skips automatic startup.
+
+Unit tests cover geometry, crop arithmetic, pressure, timing, serialization, import limits, and history. Browser tests run in Chromium, Firefox, and WebKit and cover drawing, pointer ownership, cropping, native playback, SVG downloads and image embedding, reduced motion, and mobile overflow. Playwright WebKit is an automated engine check, not a substitute for testing a physical iPhone or Safari on macOS.
+
+## Source layout
+
+```text
+src/
+  App.tsx                         Editor state integration and controls
+  components/drawing-pad.tsx      Pointer capture and live ink
+  components/signature-preview.tsx Native SVG playback controls
+  components/range-field.tsx      Labeled settings control
+  hooks/use-signature.ts          Document reducer and undo/redo
+  lib/signature.ts                Model, geometry, frame sampling, validation
+  lib/svg-export.ts               SVG serialization, bounds, and downloads
+tests/
+  signature.test.ts               Node unit tests
+  browser/editor.spec.ts          Playwright browser checks
+```

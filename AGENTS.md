@@ -1,0 +1,47 @@
+# Repository instructions
+
+## Commands and checks
+
+- Use Node.js 24+ and npm; dependencies are locked in `package-lock.json`.
+- `npm run build` runs `tsc -b` before Vite. For typechecking alone, use `npx tsc -b`.
+  The TypeScript projects cover `src/`, `vite.config.ts`, and `playwright.config.ts`;
+  tests are outside that check.
+- `npm test` runs `tests/signature.test.ts` directly with Node's native TypeScript stripping.
+  To run a matching test: `node --experimental-strip-types --test --test-name-pattern="crop" tests/signature.test.ts`.
+  Tests import source modules directly, so keep geometry and reducer imports usable without a browser.
+- Lint with `npm run lint` (Oxlint). Check changed files with
+  `npx prettier --check <files>`; `npm run format:check` scans the repository.
+  The Husky pre-commit hook only runs lint-staged's Prettier write step, so committing
+  does not run lint, typechecking, or tests.
+
+## Browser tests
+
+- Install engines once with `npx playwright install chromium firefox webkit`.
+- Playwright starts Vite at `http://localhost:5173` when needed and reuses an existing server
+  outside CI. Its managed server uses `--strictPort` to prevent silently switching ports.
+  Set `PLAYWRIGHT_BASE_URL` to target an externally managed server and skip automatic startup.
+- `npm run test:browser` runs Chromium, Firefox, and WebKit. Focus a file, engine, and title with
+  `npm run test:browser -- tests/browser/editor.spec.ts --project=chromium -g "crop"`.
+- Reuse `tests/browser/helpers.ts` for project imports, downloads, geometry, and pointer events.
+  `installPointerHarness` stubs native capture for synthetic events; retain real pointer-capture
+  coverage in `regression.spec.ts` when changing drawing input.
+
+## Implementation constraints
+
+- `src/lib/signature.ts` owns the versioned document, validation, geometry, timing, and frame
+  sampling. Simplification applies to derived outlines only: preserve editable
+  `[x, y, pressure, timeMs]` points and pauses between strokes. Pen pressure includes valid zero
+  values; mouse and touch use simulated pressure.
+- `src/App.tsx` measures the completed paths in the drawing pad with browser SVG `getBBox()`.
+  Measurements are tied to the current paths; exports wait for matching bounds. Preserve
+  `fitBounds`' outward rounding and ink-based crop rather than exporting the 800 × 400 pad.
+- `src/lib/svg-export.ts` generates both preview and downloaded SVGs. Exports must animate
+  independently inside a plain `<img>` using native SVG animation, retain a completed-ink
+  reduced-motion fallback, and clip each animated stroke to its final outline. Give each
+  copy/download a fresh identifier prefix to isolate inline clip paths and styles.
+- `inputEpoch` in `src/hooks/use-signature.ts` remounts `DrawingPad` after undo, redo, clear,
+  or load, resetting active pointer and timing refs. Preserve that reset when changing history.
+- Project imports pass through `parseDocument` before replacing state; it validates limits
+  and reconstructs the allowed schema, discarding unknown properties. Keep failed imports atomic.
+- Drawing and project data stay in the browser. Persistence is explicit JSON save/open;
+  there is no automatic persistence.
