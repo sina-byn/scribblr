@@ -29,12 +29,14 @@
 ## Implementation constraints
 
 - Site colors use CSS variables in `src/index.css` under `:root` and `[data-theme='dark']`.
-  Drawing/preview paper colors stay independent so dark ink remains visible in dark mode.
+  Ink contrast selects light/dark paper independently of the site theme; the theme supplies
+  each paper's palette. Keep paper colors in those tokens rather than component overrides.
   Keep the mobile paper's explicit width: its minimum height and aspect ratio otherwise
   expand it beyond the card.
 - The inline bootstrap in `index.html` runs before the stylesheet and React to prevent theme
   flashing. Keep its `scribblr-theme` storage key and preference rules aligned with
-  `src/hooks/use-theme.ts`. Only theme preference persists automatically; project data does not.
+  `src/hooks/use-theme.ts`, and its browser color aligned with `--page-bg` and theme tests.
+  Only theme preference persists automatically; project data does not.
 - `src/lib/signature.ts` owns the versioned document, validation, geometry, timing, and frame
   sampling. Simplification applies to derived outlines only: preserve editable
   `[x, y, pressure, timeMs]` points and pauses between strokes. Pen pressure includes valid zero

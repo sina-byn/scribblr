@@ -13,7 +13,7 @@ test('system theme follows the OS and explicit choices override it', async ({ pa
   await page.emulateMedia({ colorScheme: 'dark' });
   await expect(root).toHaveAttribute('data-theme', 'dark');
   await expect(root).toHaveCSS('color-scheme', 'dark');
-  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#171c19');
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#080808');
 
   await picker.selectOption('light');
   await page.emulateMedia({ colorScheme: 'light' });
@@ -62,7 +62,7 @@ for (const stored of ['dark', 'invalid']) {
       'data-theme-preference',
       stored === 'dark' ? 'dark' : 'system',
     );
-    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#171c19');
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#080808');
     await expect(page.locator('#root')).toBeEmpty();
   });
 }
@@ -100,9 +100,6 @@ test('theme changes retain project data, paused playback, ink contrast, and expo
     time: (svg as SVGSVGElement).getCurrentTime(),
   }));
   const beforeExport = await downloadSvg(page, false);
-  const paper = await page
-    .locator('.drawing-surface')
-    .evaluate(el => getComputedStyle(el).backgroundColor);
 
   await page.getByRole('combobox', { name: 'Site theme' }).selectOption('dark');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
@@ -114,7 +111,6 @@ test('theme changes retain project data, paused playback, ink contrast, and expo
   expect(await previewSvg(page).evaluate(svg => (svg as SVGSVGElement).animationsPaused())).toBe(
     true,
   );
-  await expect(page.locator('.drawing-surface')).toHaveCSS('background-color', paper);
   const afterExport = await downloadSvg(page, false);
   expect(afterExport.replaceAll(/scribblr-[\da-f-]+/g, 'signature')).toBe(
     beforeExport.replaceAll(/scribblr-[\da-f-]+/g, 'signature'),
@@ -155,7 +151,7 @@ for (const theme of ['light', 'dark']) {
     await page.goto('/');
     await page.getByRole('combobox', { name: 'Site theme' }).selectOption(theme);
     await load(page);
-    const contrast = await page.evaluate(() => {
+    const measure = () => {
       const luminance = (color: string) => {
         const [r, g, b] = color
           .match(/[\d.]+/g)!
@@ -166,7 +162,12 @@ for (const theme of ['light', 'dark']) {
           });
         return r * 0.2126 + g * 0.7152 + b * 0.0722;
       };
-      return [
+      const ratio = (foreground: string, background: string) => {
+        const a = luminance(foreground);
+        const b = luminance(background);
+        return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+      };
+      const labels = [
         '.intro > p',
         '.eyebrow',
         '.pill',
@@ -176,16 +177,41 @@ for (const theme of ['light', 'dark']) {
         '.helper-text',
         '.primary-button',
         '.secondary-actions button',
+        '.writing-guide span',
+        '.preview-tag',
       ].map(selector => {
         const element = document.querySelector(selector)!;
         let background: Element | null = element;
         while (background && getComputedStyle(background).backgroundColor === 'rgba(0, 0, 0, 0)')
           background = background.parentElement;
-        const a = luminance(getComputedStyle(element).color);
-        const b = luminance(getComputedStyle(background!).backgroundColor);
-        return { selector, ratio: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) };
+        return {
+          selector,
+          ratio: ratio(
+            getComputedStyle(element).color,
+            getComputedStyle(background!).backgroundColor,
+          ),
+        };
       });
-    });
-    for (const { selector, ratio } of contrast) expect(ratio, selector).toBeGreaterThanOrEqual(4.5);
+      const ink = [
+        ['.drawing-pad > g', '.drawing-surface'],
+        ['.signature-preview > svg', '.preview-surface'],
+      ].map(([selector, surface]) => ({
+        selector,
+        ratio: ratio(
+          getComputedStyle(document.querySelector(selector)!).fill,
+          getComputedStyle(document.querySelector(surface)!).backgroundColor,
+        ),
+      }));
+      return [...labels, ...ink];
+    };
+    for (const [ink, fill] of [
+      ['Graphite ink', '#222522'],
+      ['White ink', '#ffffff'],
+    ]) {
+      await page.getByRole('button', { name: ink, exact: true }).click();
+      await expect(previewSvg(page)).toHaveAttribute('fill', fill);
+      for (const { selector, ratio } of await page.evaluate(measure))
+        expect(ratio, `${ink}: ${selector}`).toBeGreaterThanOrEqual(4.5);
+    }
   });
 }
