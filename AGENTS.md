@@ -1,5 +1,17 @@
 # Repository instructions
 
+## Commits and changelog
+
+- Always commit completed work before ending a task, unless the user explicitly asks to
+  leave changes uncommitted. Commit after each verified logical unit so a large changeset
+  does not accumulate between commits.
+- Keep each commit focused on one scope. Split independent features, fixes, and workflow
+  changes into separate commits; keep related implementation, tests, and documentation
+  together. Review the staged diff and use a descriptive commit message.
+- Update `CHANGELOG.md` in every commit that changes behavior, styling, documentation,
+  or contributor workflow. Keep concise entries under `Unreleased`, grouped as Added,
+  Changed, or Fixed. Record changes from the changelog's introduction onward.
+
 ## Commands and checks
 
 - Use Node.js 24+ and npm; dependencies are locked in `package-lock.json`.
@@ -28,6 +40,11 @@
 
 ## Implementation constraints
 
+- Before adding or changing text, consult the
+  [web-typography skill](.opencode/skills/web-typography/SKILL.md). For interface text,
+  apply its readability, hierarchy, link styling, font-loading, and responsive checks
+  alongside the typography rules below. Report its current Quick Diagnostic score and
+  any failing rows, distinguishing verified checks from checks still needing validation.
 - Site colors use CSS variables in `src/index.css` under `:root` and `[data-theme='dark']`.
   Ink contrast selects light/dark paper independently of the site theme; the theme supplies
   each paper's palette. Keep paper colors in those tokens rather than component overrides.
