@@ -273,7 +273,9 @@ export default function App() {
                   </button>
                 ))}
                 <label className='custom-color' title='Choose a custom ink color'>
-                  <span aria-hidden='true'>+</span>
+                  <span aria-hidden='true'>
+                    <Icon name='plus' size={16} />
+                  </span>
                   <input
                     type='color'
                     aria-label='Custom ink color'
