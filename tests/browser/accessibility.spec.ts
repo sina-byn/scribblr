@@ -4,7 +4,7 @@ import { clipboard, copiedMarkup, load, previewSvg } from './helpers.ts';
 // Inspect every rendered text node, including numeric outputs and anonymous button text.
 // Bounding boxes also catch overflow hidden by the editor cards, not just page scrolling.
 function auditText() {
-  const text: { label: string; size: number; control: boolean }[] = [];
+  const text: { label: string; size: number; role: 'marker' | 'meta' | 'support' | 'body' }[] = [];
   const clipped: string[] = [];
   const walker = document.createTreeWalker(
     document.querySelector('.app-shell')!,
@@ -20,9 +20,15 @@ function auditText() {
     text.push({
       label,
       size: parseFloat(style.fontSize),
-      control:
-        !element.closest('.color-value') &&
-        !!element.closest('button, .field-label, .toggle-field, .crop-readout'),
+      role: element.closest(
+        '.intro-label, .eyebrow, .pill, .preview-tag, .writing-guide, .how-it-works > div > span',
+      )
+        ? 'marker'
+        : element.closest('.local-badge, .canvas-meta, .playback-time, .color-value, .site-footer')
+          ? 'meta'
+          : element.closest('.helper-text, .privacy-note, .export-caption')
+            ? 'support'
+            : 'body',
     });
     const range = document.createRange();
     range.selectNodeContents(node);
@@ -90,8 +96,9 @@ for (const theme of ['light', 'dark'] as const) {
       const result = await page.evaluate(auditText);
       expect(result.clipped).toEqual([]);
       expect(result.scrollWidth).toBeLessThanOrEqual(result.viewport);
-      for (const { label, size, control } of [...empty.text, ...result.text])
-        expect(size, label).toBeGreaterThanOrEqual(control ? 16 : 14);
+      const minimum = { marker: 12, meta: 13, support: 14, body: 16 };
+      for (const { label, size, role } of [...empty.text, ...result.text])
+        expect(size, `${role}: ${label}`).toBeGreaterThanOrEqual(minimum[role]);
       await expect(page.getByRole('combobox', { name: 'Site theme' })).toHaveCSS(
         'font-size',
         '16px',
@@ -113,6 +120,44 @@ for (const theme of ['light', 'dark'] as const) {
         expect(target.width, target.label).toBeGreaterThanOrEqual(44);
         expect(target.height, target.label).toBeGreaterThanOrEqual(44);
       }
+      const hierarchy = await page.evaluate(() => {
+        const size = (selector: string) =>
+          parseFloat(getComputedStyle(document.querySelector(selector)!).fontSize);
+        const headings = [...document.querySelectorAll('h1, h2, h3')].map(element => {
+          const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+          const lines = new Map<number, string[]>();
+          let node: Node | null;
+          while ((node = walker.nextNode())) {
+            for (const word of node.textContent!.matchAll(/\S+/g)) {
+              const range = document.createRange();
+              range.setStart(node, word.index);
+              range.setEnd(node, word.index + word[0].length);
+              const top = Math.round(range.getBoundingClientRect().top);
+              lines.set(top, [...(lines.get(top) ?? []), word[0]]);
+            }
+          }
+          return { text: element.textContent, lines: [...lines.values()] };
+        });
+        return {
+          headings,
+          marker: Math.max(
+            ...[
+              ...document.querySelectorAll(
+                '.intro-label, .eyebrow, .pill, .preview-tag, .writing-guide span',
+              ),
+            ].map(element => parseFloat(getComputedStyle(element).fontSize)),
+          ),
+          label: size('.field-label'),
+          panel: size('.section-heading h2'),
+          title: size('.intro h1'),
+        };
+      });
+      expect(hierarchy.marker).toBeLessThan(hierarchy.label);
+      expect(hierarchy.panel).toBeGreaterThan(hierarchy.label);
+      expect(hierarchy.title).toBeGreaterThan(hierarchy.panel);
+      for (const heading of hierarchy.headings)
+        if (heading.lines.length > 1)
+          expect(heading.lines.at(-1)!.length, heading.text!).toBeGreaterThan(1);
     });
   }
 

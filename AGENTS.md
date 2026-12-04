@@ -36,10 +36,12 @@
   The paper's grid spacer supplies its aspect ratio, while in-flow placeholder text can
   expand it for enlarged fonts. Hide the placeholder with visibility when ink appears so
   the drawing surface does not resize during a gesture.
-- Typography uses shared `rem` tokens: controls, labels, and values start at `1rem`,
-  supporting text at `0.875rem`. Respect the browser's default font size; do not shrink
-  essential text at mobile breakpoints. Reflow must accommodate 200% text enlargement,
-  320 CSS px viewports, and WCAG text-spacing overrides without clipping.
+- Typography uses shared `rem` tokens by role: body text, primary controls, labels, and
+  values use `1rem`; supporting instructions use `0.875rem`; metadata uses `0.8125rem`;
+  short decorative markers use `0.75rem`. Keep mottos and section markers subordinate
+  through size, weight, and spacing, with readable contrast. Respect the browser's font
+  preferences; do not shrink essential text at mobile breakpoints. Reflow must accommodate
+  200% text enlargement, 320 CSS px viewports, and WCAG text-spacing overrides without clipping.
 - Interactive targets are at least `2.75rem` (44 px at the default font size). Ink swatches
   have a separate visual circle inside the button's square hit area. Keep range inputs'
   full-height hit area separate from their thin track; style WebKit and Firefox pseudo-elements

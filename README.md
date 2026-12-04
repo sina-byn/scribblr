@@ -32,7 +32,7 @@ Projects are not saved automatically. Save a project before closing or refreshin
 
 The header's theme selector offers **System**, **Light**, and **Dark**. System follows your device's appearance, including changes while the editor is open. An explicit choice is remembered in this browser; choosing System clears that override. Theme preference is separate from project data. Drawing and preview backgrounds stay suited to the ink color, and exported SVGs keep their chosen ink and transparent background.
 
-Both themes use neutral interface colors. Text follows your browser's preferred font size, with a default of 16 px for control labels and values and 14 px for supporting text. Controls have at least 44 × 44 px click areas at the default size. The layout reflows on small screens and when text is enlarged.
+Both themes use neutral interface colors. Text follows your browser's preferred font size, with defaults of 16 px for body text, controls, and values, 14 px for supporting instructions, 13 px for metadata, and 12 px for short decorative markers. Controls have at least 44 × 44 px click areas at the default size. The layout reflows on small screens and when text is enlarged.
 
 ## Tight content fitting
 
