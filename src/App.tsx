@@ -4,6 +4,7 @@ import { DrawingPad } from './components/drawing-pad.tsx';
 import { Icon } from './components/icon.tsx';
 import { RangeField } from './components/range-field.tsx';
 import { SignaturePreview } from './components/signature-preview.tsx';
+import { ThemePicker } from './components/theme-picker.tsx';
 import { useSignature } from './hooks/use-signature.ts';
 import {
   createFrames,
@@ -140,9 +141,14 @@ export default function App() {
             <span />
             Made in your browser
           </span>
-          <button className='text-button' onClick={() => fileInput.current?.click()}>
+          <ThemePicker />
+          <button
+            className='text-button'
+            aria-label='Open project'
+            onClick={() => fileInput.current?.click()}
+          >
             <Icon name='upload' size={15} />
-            Open project
+            <span className='open-project-label'>Open project</span>
           </button>
         </div>
         <input

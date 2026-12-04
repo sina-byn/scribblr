@@ -13,6 +13,7 @@ const icons = {
   crop: 'M7 3v14h14M3 7h14v14',
   sun: 'M12 3V1m0 22v-2M3 12H1m22 0h-2M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0',
   moon: 'M21 13a9 9 0 1 1-10-10 7 7 0 0 0 10 10Z',
+  monitor: 'M3 4h18v13H3ZM8 21h8m-4-4v4',
 } as const;
 
 export function Icon({ name, size = 18 }: { name: keyof typeof icons; size?: number }) {

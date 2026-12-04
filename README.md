@@ -28,7 +28,9 @@ npm run preview
 4. Review the animated preview. Its play, pause, and replay controls affect only the preview, not the exported playback settings. The background toggle helps inspect light ink.
 5. Download the animated SVG, download a static SVG, or copy the animated markup. **Save editable project** keeps the points and settings in JSON; **Open project** restores them.
 
-There is no automatic persistence. Save a project before closing or refreshing the page if you want to edit it later.
+Projects are not saved automatically. Save a project before closing or refreshing the page if you want to edit it later.
+
+The header's theme selector offers **System**, **Light**, and **Dark**. System follows your device's appearance, including changes while the editor is open. An explicit choice is remembered in this browser; choosing System clears that override. Theme preference is separate from project data. Drawing and preview backgrounds stay suited to the ink color, and exported SVGs keep their chosen ink and transparent background.
 
 ## Tight content fitting
 

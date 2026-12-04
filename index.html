@@ -9,6 +9,24 @@
       content="Draw your signature, bring it to life, and export a tightly cropped animated SVG. A personal touch for your website, made entirely in your browser."
     />
     <meta name="theme-color" content="#f8f7f3" />
+    <script>
+      (() => {
+        let preference = 'system';
+        try {
+          const stored = localStorage.getItem('scribblr-theme');
+          if (stored === 'light' || stored === 'dark') preference = stored;
+        } catch {}
+        const dark =
+          preference === 'dark' ||
+          (preference === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.themePreference = preference;
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        document
+          .querySelector('meta[name="theme-color"]')
+          .setAttribute('content', dark ? '#171c19' : '#f8f7f3');
+      })();
+    </script>
+    <link rel="stylesheet" href="/src/index.css" />
     <title>Scribblr — A signature with a life of its own</title>
   </head>
   <body>
