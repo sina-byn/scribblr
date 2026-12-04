@@ -1097,6 +1097,26 @@ button {
   letter-spacing: -0.04em;
   color: var(--heading-accent);
 }
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  min-width: 0;
+}
+.footer-links a {
+  display: block;
+  align-content: center;
+  min-width: var(--control-size);
+  min-height: var(--control-size);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.footer-links a:hover {
+  color: var(--accent-hover);
+}
 @media (min-width: 84rem) {
   .app-shell {
     padding: 0 64px;

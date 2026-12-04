@@ -453,9 +453,18 @@ export default function App() {
       <footer className='site-footer'>
         <span className='footer-wordmark'>scribblr</span>
         <span>A personal touch, made simple.</span>
-        <span>
-          Built with perfect-freehand <span aria-hidden='true'>↗</span>
-        </span>
+        <nav className='footer-links' aria-label='Project links'>
+          <a href='https://github.com/sina-byn/scribblr' target='_blank' rel='noreferrer'>
+            GitHub <span aria-hidden='true'>↗</span>
+          </a>
+          <a
+            href='https://github.com/steveruizok/perfect-freehand'
+            target='_blank'
+            rel='noreferrer'
+          >
+            Built with perfect-freehand <span aria-hidden='true'>↗</span>
+          </a>
+        </nav>
       </footer>
     </div>
   );
