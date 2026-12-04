@@ -16,6 +16,7 @@ test('system theme follows the OS and explicit choices override it', async ({ pa
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#080808');
 
   await picker.selectOption('light');
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#fafafa');
   await page.emulateMedia({ colorScheme: 'light' });
   await page.emulateMedia({ colorScheme: 'dark' });
   await expect(root).toHaveAttribute('data-theme', 'light');
@@ -46,23 +47,27 @@ test('saved themes survive reloads and synchronize between tabs', async ({ page,
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 });
 
-for (const stored of ['dark', 'invalid']) {
+for (const stored of ['dark', 'light', 'invalid']) {
   test(`initial theme works before React loads with a stored ${stored} preference`, async ({
     page,
   }) => {
+    const theme = stored === 'light' ? 'light' : 'dark';
     await page.emulateMedia({ colorScheme: stored === 'dark' ? 'light' : 'dark' });
     await page.addInitScript(value => localStorage.setItem('scribblr-theme', value), stored);
     await page.route('**/*', route =>
       route.request().resourceType() === 'script' ? route.abort() : route.continue(),
     );
     await page.goto('/');
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-    await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+    await expect(page.locator('html')).toHaveCSS('color-scheme', theme);
     await expect(page.locator('html')).toHaveAttribute(
       'data-theme-preference',
-      stored === 'dark' ? 'dark' : 'system',
+      stored === 'invalid' ? 'system' : stored,
     );
-    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#080808');
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute(
+      'content',
+      theme === 'dark' ? '#080808' : '#fafafa',
+    );
     await expect(page.locator('#root')).toBeEmpty();
   });
 }
@@ -169,29 +174,49 @@ for (const theme of ['light', 'dark']) {
       };
       const labels = [
         '.intro > p',
+        '.intro-label',
         '.eyebrow',
         '.pill',
         '.theme-picker select',
         '.settings-group h3',
         '.field-label',
+        '.field-label output',
+        '.color-value',
+        '.segmented-control button',
+        '.toggle-field',
         '.helper-text',
+        '.crop-readout',
+        '.crop-readout strong',
         '.primary-button',
         '.secondary-actions button',
+        '.export-caption',
+        '.save-project',
+        '.canvas-meta',
+        '.clear-button',
+        '.playback-time',
+        '.playback-time > span',
+        '.privacy-note',
+        '.how-it-works strong',
+        '.how-it-works > div > p',
+        '.site-footer',
+        '.site-footer > span:last-child',
+        '.feedback',
         '.writing-guide span',
         '.preview-tag',
-      ].map(selector => {
-        const element = document.querySelector(selector)!;
-        let background: Element | null = element;
-        while (background && getComputedStyle(background).backgroundColor === 'rgba(0, 0, 0, 0)')
-          background = background.parentElement;
-        return {
-          selector,
-          ratio: ratio(
-            getComputedStyle(element).color,
-            getComputedStyle(background!).backgroundColor,
-          ),
-        };
-      });
+      ].flatMap(selector =>
+        [...document.querySelectorAll(selector)].map(element => {
+          let background: Element | null = element;
+          while (background && getComputedStyle(background).backgroundColor === 'rgba(0, 0, 0, 0)')
+            background = background.parentElement;
+          return {
+            selector,
+            ratio: ratio(
+              getComputedStyle(element).color,
+              getComputedStyle(background!).backgroundColor,
+            ),
+          };
+        }),
+      );
       const ink = [
         ['.drawing-pad > g', '.drawing-surface'],
         ['.signature-preview > svg', '.preview-surface'],

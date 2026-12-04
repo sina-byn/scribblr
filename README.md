@@ -32,6 +32,8 @@ Projects are not saved automatically. Save a project before closing or refreshin
 
 The header's theme selector offers **System**, **Light**, and **Dark**. System follows your device's appearance, including changes while the editor is open. An explicit choice is remembered in this browser; choosing System clears that override. Theme preference is separate from project data. Drawing and preview backgrounds stay suited to the ink color, and exported SVGs keep their chosen ink and transparent background.
 
+Both themes use neutral interface colors. Text follows your browser's preferred font size, with a default of 16 px for control labels and values and 14 px for supporting text. Controls have at least 44 × 44 px click areas at the default size. The layout reflows on small screens and when text is enlarged.
+
 ## Tight content fitting
 
 Exports measure the completed filled paths with the browser's SVG `getBBox()` API. The drawing pad's 800 × 400 coordinate space does **not** become the export's canvas.
@@ -94,7 +96,7 @@ npm run test:browser
 
 Playwright starts the Vite dev server at `http://localhost:5173` when needed and reuses an existing server outside CI. It stops servers it started when the run ends. Set `PLAYWRIGHT_BASE_URL` to test an externally managed server instead; this skips automatic startup.
 
-Unit tests cover geometry, crop arithmetic, pressure, timing, serialization, import limits, and history. Browser tests run in Chromium, Firefox, and WebKit and cover drawing, pointer ownership, cropping, native playback, SVG downloads and image embedding, reduced motion, and mobile overflow. Playwright WebKit is an automated engine check, not a substitute for testing a physical iPhone or Safari on macOS.
+Unit tests cover geometry, crop arithmetic, pressure, timing, serialization, import limits, and history. Browser tests run in Chromium, Firefox, and WebKit and cover drawing, pointer ownership, cropping, native playback, SVG downloads and image embedding, reduced motion, themes, contrast, typography, target sizes, keyboard controls, text enlargement, text-spacing overrides, and mobile overflow. Playwright WebKit is an automated engine check, not a substitute for testing a physical iPhone or Safari on macOS.
 
 ## Source layout
 
@@ -110,4 +112,5 @@ src/
 tests/
   signature.test.ts               Node unit tests
   browser/editor.spec.ts          Playwright browser checks
+  browser/accessibility.spec.ts   Typography, targets, keyboard input, and reflow checks
 ```

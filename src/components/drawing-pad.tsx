@@ -88,12 +88,13 @@ export function DrawingPad({ paths, ink, onStroke, onError, measureRef }: Props)
 
   return (
     <div className={`drawing-surface${isLightInk(ink.color) ? ' light-ink' : ''}`}>
-      {!paths.length && !current && (
-        <div className='pad-placeholder' aria-hidden='true'>
-          <span>Make your mark.</span>
-          <p>Draw your signature with a mouse, touch, or pen.</p>
-        </div>
-      )}
+      <div
+        className={`pad-placeholder${paths.length || current ? ' has-ink' : ''}`}
+        aria-hidden='true'
+      >
+        <span>Make your mark.</span>
+        <p>Draw your signature with a mouse, touch, or pen.</p>
+      </div>
       <svg
         className='drawing-pad'
         viewBox={`0 0 ${CANVAS.width} ${CANVAS.height}`}

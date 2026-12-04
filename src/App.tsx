@@ -263,12 +263,13 @@ export default function App() {
                   <button
                     key={color}
                     className={`color-swatch${signature.ink.color === color ? ' selected' : ''}`}
-                    style={{ backgroundColor: color }}
                     aria-label={`${name} ink`}
                     aria-pressed={signature.ink.color === color}
                     onClick={() => dispatch({ type: 'ink', ink: { color } })}
                   >
-                    {signature.ink.color === color && <Icon name='check' size={14} />}
+                    <span className='swatch-color' style={{ backgroundColor: color }}>
+                      {signature.ink.color === color && <Icon name='check' size={16} />}
+                    </span>
                   </button>
                 ))}
                 <label className='custom-color' title='Choose a custom ink color'>
