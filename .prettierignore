@@ -9,3 +9,6 @@ coverage
 .turbo
 .vite
 *.svg
+
+# Preserve vendored upstream skill documentation.
+.opencode/skills/web-typography/
