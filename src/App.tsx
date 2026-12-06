@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { DrawingPad } from './components/drawing-pad.tsx';
 import { Icon } from './components/icon.tsx';
@@ -48,7 +48,7 @@ export default function App() {
     [signature.strokes, signature.ink, signature.playback],
   );
   const bounds = measurement?.paths === paths ? measurement.bounds : null;
-  const [svgId] = useState(() => `scribblr-${crypto.randomUUID()}`);
+  const svgId = `scribblr-${useId().replaceAll(/[^\w-]/g, '-')}`;
   const animatedSvg = useMemo(
     () => (bounds ? exportSvg(signature, paths, bounds, frames, svgId) : ''),
     [signature, paths, bounds, frames, svgId],

@@ -1,42 +1,50 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 
 type ThemePreference = 'light' | 'dark' | 'system';
 
 const STORAGE_KEY = 'scribblr-theme';
+const CHANGE_EVENT = 'scribblr-theme-change';
 const preferenceFrom = (value: string | null | undefined): ThemePreference =>
   value === 'light' || value === 'dark' ? value : 'system';
 
+const readPreference = () => preferenceFrom(document.documentElement.dataset.themePreference);
+const serverPreference = (): ThemePreference => 'system';
+
+function subscribe(onChange: () => void) {
+  function sync(event: StorageEvent) {
+    if (event.key !== STORAGE_KEY && event.key !== null) return;
+    document.documentElement.dataset.themePreference = preferenceFrom(event.newValue);
+    onChange();
+  }
+
+  window.addEventListener('storage', sync);
+  window.addEventListener(CHANGE_EVENT, onChange);
+  return () => {
+    window.removeEventListener('storage', sync);
+    window.removeEventListener(CHANGE_EVENT, onChange);
+  };
+}
+
 export function useTheme() {
-  const [preference, setPreference] = useState<ThemePreference>(() =>
-    preferenceFrom(document.documentElement.dataset.themePreference),
-  );
+  const preference = useSyncExternalStore(subscribe, readPreference, serverPreference);
 
   useEffect(() => {
     const query = matchMedia('(prefers-color-scheme: dark)');
     const root = document.documentElement;
+    // Hydration initially uses "system"; preserve the bootstrap's actual preference.
+    const current = readPreference();
 
     function apply() {
-      root.dataset.themePreference = preference;
-      root.dataset.theme =
-        preference === 'system' ? (query.matches ? 'dark' : 'light') : preference;
+      root.dataset.themePreference = current;
+      root.dataset.theme = current === 'system' ? (query.matches ? 'dark' : 'light') : current;
       const color = getComputedStyle(root).getPropertyValue('--page-bg').trim();
       document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color);
     }
 
     apply();
-    if (preference === 'system') query.addEventListener('change', apply);
+    if (current === 'system') query.addEventListener('change', apply);
     return () => query.removeEventListener('change', apply);
   }, [preference]);
-
-  useEffect(() => {
-    function sync(event: StorageEvent) {
-      if (event.key === STORAGE_KEY || event.key === null)
-        setPreference(preferenceFrom(event.newValue));
-    }
-
-    window.addEventListener('storage', sync);
-    return () => window.removeEventListener('storage', sync);
-  }, []);
 
   function chooseTheme(value: string) {
     const next = preferenceFrom(value);
@@ -46,7 +54,8 @@ export function useTheme() {
     } catch {
       // The control still works when browser storage is unavailable.
     }
-    setPreference(next);
+    document.documentElement.dataset.themePreference = next;
+    window.dispatchEvent(new Event(CHANGE_EVENT));
   }
 
   return { preference, chooseTheme };
