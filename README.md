@@ -22,7 +22,17 @@ npm start
 
 The build writes browser assets to `dist/client` and the React server bundle to `dist/server`. `npm start` serves the production app at port 3000; `npm run preview` uses port 4173. Both use the same SSR handler. Set `HOST` and `PORT`, or pass `--host` and `--port`, to change the bind address. Occupied ports cause an error rather than a silent port change.
 
-Deploy with Node.js 24+, `server/`, both `dist/` directories, and the production npm dependencies (`npm ci --omit=dev`). Run `npm start` behind your host's HTTPS endpoint. A static file host alone cannot run this server. The page's text and links remain available without JavaScript; drawing and exports require it.
+Deploy with Node.js 24+, `server/`, `src/lib/site.ts`, both `dist/` directories, and the production npm dependencies (`npm ci --omit=dev`). Run `npm start` behind your host's HTTPS endpoint. A static file host alone cannot run this server. The page's text and links remain available without JavaScript; drawing and exports require it.
+
+## Indexing and sharing
+
+Set `SITE_URL` to the production origin, such as `https://your-domain.example`, in your host's environment or a local `.env` file. `.env.example` lists the supported settings; development and production commands load `.env` when present. Use the real public domain, with no path, credentials, query, or fragment.
+
+With `SITE_URL` configured, production responses include a descriptive title, description, canonical URL, Open Graph and Twitter metadata, and WebApplication structured data. `/robots.txt` permits crawling and points to `/sitemap.xml`, which lists the canonical homepage. Tracking parameters share that same canonical URL. Unknown URLs return `404`, and `/index.html` redirects to `/`.
+
+Development and production instances without `SITE_URL` send `noindex` and disallow crawling. Set `INDEXING=disabled` on preview deployments to retain those exclusions even when `SITE_URL` is set. These instances do not serve a sitemap. Canonical and sharing URLs come from the configured origin, never from request headers.
+
+The checked-in `public/social-card.png` is used for link previews. Regenerate it with `npm run social:build` after installing Playwright Chromium. After deployment, inspect the homepage's rendered HTML and submit `/sitemap.xml` through Google Search Console; indexing is controlled by the search engine.
 
 ## Using the editor
 
@@ -101,7 +111,7 @@ npm run test:browser:production
 
 Playwright starts the SSR development server at `http://localhost:5173` when needed and reuses an existing server outside CI. The production command builds first and starts a fresh server at `http://127.0.0.1:5180`. It stops servers it started when the run ends. Set `PLAYWRIGHT_BASE_URL` to test an externally managed server instead; this skips automatic startup.
 
-Unit tests cover server rendering without browser APIs, geometry, crop arithmetic, pressure, timing, serialization, import limits, and history. Browser tests run in Chromium, Firefox, and WebKit and cover initial HTML, JavaScript-disabled reading, hydration, HTTP status codes, drawing, pointer ownership, cropping, native playback, SVG downloads and image embedding, reduced motion, themes, contrast, typography, target sizes, keyboard controls, text enlargement, text-spacing overrides, and mobile overflow. Playwright WebKit is an automated engine check, not a substitute for testing a physical iPhone or Safari on macOS.
+Unit tests cover server rendering without browser APIs, indexing configuration, geometry, crop arithmetic, pressure, timing, serialization, import limits, and history. Browser tests run in Chromium, Firefox, and WebKit and cover initial HTML, JavaScript-disabled reading, hydration, indexing metadata, HTTP status codes, drawing, pointer ownership, cropping, native playback, SVG downloads and image embedding, reduced motion, themes, contrast, typography, target sizes, keyboard controls, text enlargement, text-spacing overrides, and mobile overflow. The managed production server uses `https://scribblr.example/` solely as a test canonical origin. Playwright WebKit is an automated engine check, not a substitute for testing a physical iPhone or Safari on macOS.
 
 ## Source layout
 
@@ -119,8 +129,10 @@ src/
 server/
   app.ts                          SSR and static asset request handler
   index.ts                        Node server startup
+  seo.ts                          Canonical metadata, robots, and sitemap
 tests/
   render.test.ts                  Server rendering without a DOM
+  seo.test.ts                     Indexing configuration and metadata
   signature.test.ts               Node unit tests
   browser/editor.spec.ts          Playwright browser checks
   browser/accessibility.spec.ts   Typography, targets, keyboard input, and reflow checks

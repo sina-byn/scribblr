@@ -15,6 +15,7 @@ import {
 } from './lib/signature.ts';
 import type { Bounds, InkPath } from './lib/signature.ts';
 import { download, exportSvg } from './lib/svg-export.ts';
+import { SITE_DESCRIPTION } from './lib/site.ts';
 
 const COLORS = [
   { color: '#222522', name: 'Graphite' },
@@ -171,7 +172,7 @@ export default function App() {
             <br />
             <em>a life of its own.</em>
           </h1>
-          <p>Make your mark. Give it motion. Take it anywhere.</p>
+          <p>{SITE_DESCRIPTION}</p>
         </div>
 
         <div className='editor-layout'>

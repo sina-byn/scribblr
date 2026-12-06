@@ -14,6 +14,7 @@
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "test:browser": "playwright test",
     "test:browser:production": "npm run build && playwright test --config playwright.production.config.ts",
+    "social:build": "node scripts/create-social-card.ts",
     "format": "prettier --write --ignore-unknown .",
     "format:check": "prettier --check --ignore-unknown .",
     "prepare": "husky"

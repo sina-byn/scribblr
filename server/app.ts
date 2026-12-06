@@ -3,10 +3,18 @@ import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import sirv from 'sirv';
 import type { ViteDevServer } from 'vite';
+import { configureSite, renderHead, robots, sitemap } from './seo.ts';
 
-type Options = { production?: boolean; httpServer?: Server };
+type Options = { production?: boolean; httpServer?: Server; siteUrl?: string; indexing?: string };
 
-export async function createApp({ production = false, httpServer }: Options = {}) {
+export async function createApp({
+  production = false,
+  httpServer,
+  siteUrl = process.env.SITE_URL,
+  indexing = process.env.INDEXING,
+}: Options = {}) {
+  const site = configureSite({ production, siteUrl, indexing });
+  const head = renderHead(site);
   const root = fileURLToPath(new URL('../', import.meta.url));
   const client = fileURLToPath(new URL('../dist/client/', import.meta.url));
   let vite: ViteDevServer | undefined;
@@ -61,16 +69,18 @@ export async function createApp({ production = false, httpServer }: Options = {}
       html = await vite.transformIndexHtml(request.url ?? '/', html);
       ({ render: renderPage } = await vite.ssrLoadModule('/src/entry-server.tsx'));
     }
-    if (!html.includes('<!--app-html-->')) throw new Error('Missing SSR template outlet.');
+    if (!html.includes('<!--app-html-->') || !html.includes('<!--page-head-->'))
+      throw new Error('Missing SSR template outlet.');
     send(
       response,
       200,
-      html.replace('<!--app-html-->', () => renderPage()),
+      html.replace('<!--app-html-->', () => renderPage()).replace('<!--page-head-->', () => head),
       'text/html',
     );
   }
 
   function handler(request: IncomingMessage, response: ServerResponse) {
+    if (!site.indexable) response.setHeader('X-Robots-Tag', 'noindex');
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       response.setHeader('Allow', 'GET, HEAD');
       send(response, 405, 'Method not allowed.');
@@ -85,6 +95,12 @@ export async function createApp({ production = false, httpServer }: Options = {}
     }
     if (path === '/') {
       void page(request, response).catch(error => fail(response, error));
+    } else if (path === '/robots.txt') {
+      send(response, 200, robots(site));
+    } else if (path === '/sitemap.xml') {
+      const xml = sitemap(site);
+      if (xml) send(response, 200, xml, 'application/xml');
+      else send(response, 404, 'The sitemap is unavailable for this deployment.');
     } else if (/^\/index\.html\/?$/.test(path)) {
       response.setHeader('Location', '/');
       send(response, 308, 'Redirecting to the homepage.');

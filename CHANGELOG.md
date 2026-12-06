@@ -6,12 +6,14 @@ Changes are recorded from the introduction of this changelog onward.
 
 ### Added
 
+- Add canonical metadata, a sitemap, robots directives, WebApplication structured data, and a social preview image using a configured production origin.
 - Render the page on each request with a Node server, then hydrate the browser editor.
 - Add production browser checks for rendered HTML, JavaScript-disabled reading, hydration, and HTTP status codes.
 - Link to the Scribblr GitHub repository from the footer.
 
 ### Changed
 
+- Describe the signature generator in the page introduction and search metadata.
 - Require completed work to be committed in small, focused scopes with changelog updates.
 - Require the web-typography skill when adding or changing text, with diagnostic results for interface text.
 

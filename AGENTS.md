@@ -48,6 +48,9 @@
   state deterministic and browser APIs in subscriptions, effects, refs, or event handlers.
   Theme and motion preferences use matching server snapshots; preserve the early theme
   bootstrap when changing hydration. Server renders always start with a fresh empty project.
+- Indexing URLs come from the validated `SITE_URL` origin, never request headers.
+  Development, unconfigured hosts, and `INDEXING=disabled` deployments stay excluded
+  from indexing. Keep canonical metadata, robots, and sitemap consistent.
 - Before adding or changing text, consult the
   [web-typography skill](.opencode/skills/web-typography/SKILL.md). For interface text,
   apply its readability, hierarchy, link styling, font-loading, and responsive checks
