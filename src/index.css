@@ -257,6 +257,12 @@ button {
   margin: auto;
   padding: 0 48px;
 }
+.javascript-note {
+  max-width: var(--measure);
+  margin: 1rem auto;
+  padding-inline: 1rem;
+  font-size: var(--type-body);
+}
 .site-header {
   min-height: 80px;
   padding-block: 0.75rem;

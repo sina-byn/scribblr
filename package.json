@@ -4,12 +4,16 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && vite build",
+    "dev": "node --env-file-if-exists=.env server/index.ts",
+    "build": "tsc -b && npm run build:client && npm run build:server",
+    "build:client": "vite build --outDir dist/client",
+    "build:server": "vite build --ssr src/entry-server.tsx --outDir dist/server",
+    "start": "node --env-file-if-exists=.env server/index.ts --production",
     "lint": "oxlint",
-    "preview": "vite preview",
+    "preview": "node --env-file-if-exists=.env server/index.ts --production --port 4173",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "test:browser": "playwright test",
+    "test:browser:production": "npm run build && playwright test --config playwright.production.config.ts",
     "format": "prettier --write --ignore-unknown .",
     "format:check": "prettier --check --ignore-unknown .",
     "prepare": "husky"
@@ -21,7 +25,8 @@
     "perfect-freehand": "^1.2.3",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
-    "simplify-js": "^1.2.4"
+    "simplify-js": "^1.2.4",
+    "sirv": "^3.0.2"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",

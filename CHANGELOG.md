@@ -6,6 +6,8 @@ Changes are recorded from the introduction of this changelog onward.
 
 ### Added
 
+- Render the page on each request with a Node server, then hydrate the browser editor.
+- Add production browser checks for rendered HTML, JavaScript-disabled reading, hydration, and HTTP status codes.
 - Link to the Scribblr GitHub repository from the footer.
 
 ### Changed

@@ -16,9 +16,11 @@
 
 - Use Node.js 24+ and npm; dependencies are locked in `package-lock.json`.
 - `npm run build` runs `tsc -b` before Vite. For typechecking alone, use `npx tsc -b`.
-  The TypeScript projects cover `src/`, `vite.config.ts`, and `playwright.config.ts`;
+  It produces `dist/client` assets and a `dist/server` React renderer. `npm start`
+  runs the production Node SSR server; `npm run preview` runs it at port 4173.
+  The TypeScript projects cover `src/`, `server/`, Vite, and Playwright configs;
   tests are outside that check.
-- `npm test` runs `tests/signature.test.ts` directly with Node's native TypeScript stripping.
+- `npm test` runs `tests/*.test.ts` directly with Node's native TypeScript stripping.
   To run a matching test: `node --experimental-strip-types --test --test-name-pattern="crop" tests/signature.test.ts`.
   Tests import source modules directly, so keep geometry and reducer imports usable without a browser.
 - Lint with `npm run lint` (Oxlint). Check changed files with
@@ -29,17 +31,23 @@
 ## Browser tests
 
 - Install engines once with `npx playwright install chromium firefox webkit`.
-- Playwright starts Vite at `http://localhost:5173` when needed and reuses an existing server
+- Playwright starts the SSR dev server at `http://localhost:5173` when needed and reuses an existing server
   outside CI. Its managed server uses `--strictPort` to prevent silently switching ports.
   Set `PLAYWRIGHT_BASE_URL` to target an externally managed server and skip automatic startup.
 - `npm run test:browser` runs Chromium, Firefox, and WebKit. Focus a file, engine, and title with
   `npm run test:browser -- tests/browser/editor.spec.ts --project=chromium -g "crop"`.
+- `npm run test:browser:production` builds and runs the suite against a fresh production
+  server at `http://127.0.0.1:5180`. Use it for SSR, hydration, or server changes.
 - Reuse `tests/browser/helpers.ts` for project imports, downloads, geometry, and pointer events.
   `installPointerHarness` stubs native capture for synthetic events; retain real pointer-capture
   coverage in `regression.spec.ts` when changing drawing input.
 
 ## Implementation constraints
 
+- The same React tree renders on the server and hydrates in the browser. Keep render-time
+  state deterministic and browser APIs in subscriptions, effects, refs, or event handlers.
+  Theme and motion preferences use matching server snapshots; preserve the early theme
+  bootstrap when changing hydration. Server renders always start with a fresh empty project.
 - Before adding or changing text, consult the
   [web-typography skill](.opencode/skills/web-typography/SKILL.md). For interface text,
   apply its readability, hierarchy, link styling, font-loading, and responsive checks

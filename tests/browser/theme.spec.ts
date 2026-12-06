@@ -68,7 +68,7 @@ for (const stored of ['dark', 'light', 'invalid']) {
       'content',
       theme === 'dark' ? '#080808' : '#fafafa',
     );
-    await expect(page.locator('#root')).toBeEmpty();
+    await expect(page.locator('#root h1')).toHaveText('A signature witha life of its own.');
   });
 }
 

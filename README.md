@@ -2,7 +2,7 @@
 
 Draw a signature, give it motion, and export a transparent SVG fitted to the ink. Inspired by the animated signature in the footer of `sina-byn.vercel.app`.
 
-Scribblr runs entirely in the browser. Drawing data is not sent to a server, and there are no runtime font, animation, or image-service dependencies.
+Scribblr serves the initial page as HTML, then runs the editor in the browser. Drawing data is not sent to a server, and there are no runtime font, animation, or image-service dependencies.
 
 ## Getting started
 
@@ -13,12 +13,16 @@ npm install
 npm run dev
 ```
 
-The development server prints its local URL. For a production build:
+The development server renders HTML on each request and supports Vite hot updates. For a production build:
 
 ```sh
 npm run build
-npm run preview
+npm start
 ```
+
+The build writes browser assets to `dist/client` and the React server bundle to `dist/server`. `npm start` serves the production app at port 3000; `npm run preview` uses port 4173. Both use the same SSR handler. Set `HOST` and `PORT`, or pass `--host` and `--port`, to change the bind address. Occupied ports cause an error rather than a silent port change.
+
+Deploy with Node.js 24+, `server/`, both `dist/` directories, and the production npm dependencies (`npm ci --omit=dev`). Run `npm start` behind your host's HTTPS endpoint. A static file host alone cannot run this server. The page's text and links remain available without JavaScript; drawing and exports require it.
 
 ## Using the editor
 
@@ -92,16 +96,19 @@ Install Playwright's browser binaries once, then run the browser suite:
 ```sh
 npx playwright install chromium firefox webkit
 npm run test:browser
+npm run test:browser:production
 ```
 
-Playwright starts the Vite dev server at `http://localhost:5173` when needed and reuses an existing server outside CI. It stops servers it started when the run ends. Set `PLAYWRIGHT_BASE_URL` to test an externally managed server instead; this skips automatic startup.
+Playwright starts the SSR development server at `http://localhost:5173` when needed and reuses an existing server outside CI. The production command builds first and starts a fresh server at `http://127.0.0.1:5180`. It stops servers it started when the run ends. Set `PLAYWRIGHT_BASE_URL` to test an externally managed server instead; this skips automatic startup.
 
-Unit tests cover geometry, crop arithmetic, pressure, timing, serialization, import limits, and history. Browser tests run in Chromium, Firefox, and WebKit and cover drawing, pointer ownership, cropping, native playback, SVG downloads and image embedding, reduced motion, themes, contrast, typography, target sizes, keyboard controls, text enlargement, text-spacing overrides, and mobile overflow. Playwright WebKit is an automated engine check, not a substitute for testing a physical iPhone or Safari on macOS.
+Unit tests cover server rendering without browser APIs, geometry, crop arithmetic, pressure, timing, serialization, import limits, and history. Browser tests run in Chromium, Firefox, and WebKit and cover initial HTML, JavaScript-disabled reading, hydration, HTTP status codes, drawing, pointer ownership, cropping, native playback, SVG downloads and image embedding, reduced motion, themes, contrast, typography, target sizes, keyboard controls, text enlargement, text-spacing overrides, and mobile overflow. Playwright WebKit is an automated engine check, not a substitute for testing a physical iPhone or Safari on macOS.
 
 ## Source layout
 
 ```text
 src/
+  entry-server.tsx                React HTML renderer
+  main.tsx                        Browser hydration
   App.tsx                         Editor state integration and controls
   components/drawing-pad.tsx      Pointer capture and live ink
   components/signature-preview.tsx Native SVG playback controls
@@ -109,8 +116,13 @@ src/
   hooks/use-signature.ts          Document reducer and undo/redo
   lib/signature.ts                Model, geometry, frame sampling, validation
   lib/svg-export.ts               SVG serialization, bounds, and downloads
+server/
+  app.ts                          SSR and static asset request handler
+  index.ts                        Node server startup
 tests/
+  render.test.ts                  Server rendering without a DOM
   signature.test.ts               Node unit tests
   browser/editor.spec.ts          Playwright browser checks
   browser/accessibility.spec.ts   Typography, targets, keyboard input, and reflow checks
+  browser/ssr.spec.ts             Initial HTML and hydration checks
 ```
