@@ -398,14 +398,42 @@ test('a non-looping preview stops on the completed signature and can replay', as
   await expect(page.getByRole('button', { name: 'Pause preview' })).toBeVisible();
 });
 
-test('an animated img export matches the completed static export under reduced motion', async ({
+test('an animated export shows completed ink under reduced motion', async ({
   page,
+  browserName,
+  playwright,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await load(page);
   const animated = await downloadSvg(page);
   const still = await downloadSvg(page, false);
-  const [a, b] = await rasterize(page, [animated, still], [320]);
-  expect(a[0].right).toBeGreaterThan(a[0].left);
-  expect(a[0].png).toBe(b[0].png);
+  await page.route('**/reduced-signature.svg', route =>
+    route.fulfill({ contentType: 'image/svg+xml', body: animated }),
+  );
+  await page.route('**/static-signature.svg', route =>
+    route.fulfill({ contentType: 'image/svg+xml', body: still }),
+  );
+  await page.goto('/reduced-signature.svg');
+  await expect(page.locator('.moving')).toHaveCSS('display', 'none');
+  await expect(page.locator('.still')).toHaveCSS('display', 'inline');
+  const completed = await page.locator('svg').screenshot();
+  await page.goto('/static-signature.svg');
+  expect(await page.locator('svg').screenshot()).toEqual(completed);
+
+  // Page media emulation does not reach SVG image subdocuments. Exercise an actual
+  // <img> with Chromium's native browser preference as well as every engine's SVG CSS.
+  if (browserName === 'chromium') {
+    const native = await playwright.chromium.launch({
+      channel: 'chromium',
+      args: ['--force-prefers-reduced-motion'],
+    });
+    try {
+      const imagePage = await native.newPage({ reducedMotion: 'reduce' });
+      const [a, b] = await rasterize(imagePage, [animated, still], [320]);
+      expect(a[0].right).toBeGreaterThan(a[0].left);
+      expect(a[0].png).toBe(b[0].png);
+    } finally {
+      await native.close();
+    }
+  }
 });

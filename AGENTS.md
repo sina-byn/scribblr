@@ -41,6 +41,8 @@
 - Reuse `tests/browser/helpers.ts` for project imports, downloads, geometry, and pointer events.
   `installPointerHarness` stubs native capture for synthetic events; retain real pointer-capture
   coverage in `regression.spec.ts` when changing drawing input.
+- Page media emulation does not reach SVG image subdocuments. Keep reduced-motion SVG
+  document checks across engines and the native Chromium preference check for `<img>` exports.
 
 ## Implementation constraints
 

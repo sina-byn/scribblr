@@ -37,6 +37,7 @@ export function SignaturePreview({ markup, cycle, loop, empty, color }: Props) {
       }
       if (!loop && time >= cycle) {
         svg.pauseAnimations();
+        svg.setCurrentTime(cycle / 1000);
         setPlaying(false);
         setElapsed(cycle);
         return;
